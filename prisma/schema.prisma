@@ -48,3 +48,65 @@ model Admin {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// ---- SPIDI ----
+// status = fase 1 (pending | paid | failed | expired). La fase 2 NO es un status:
+// se guarda aparte (accredited / accreditedAt / bankReferenceId).
+model SpidiPayment {
+  id                    Int       @id @default(autoincrement())
+  projectId             Int
+  project               Project   @relation(fields: [projectId], references: [id])
+  sessionId             String    @unique
+  agreementId           String
+  identifier            String    @unique
+  description           String
+  amountReference       Decimal   @db.Decimal(18, 2)
+  currencyReference     String
+  paymentUrl            String
+  returnUrl             String?
+  externalReference     String?
+  status                String    @default("pending")
+  paidAt                DateTime?
+  accredited            Boolean   @default(false)
+  accreditedAt          DateTime?
+  amountVesCredited     Decimal?  @db.Decimal(18, 2)
+  bankReferenceId       String?
+  accreditationFailedAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([projectId, createdAt])
+  @@index([projectId, externalReference])
+}
+
+model SpidiWebhookEvent {
+  id             Int      @id @default(autoincrement())
+  idempotencyKey String   @unique
+  event          String
+  sessionId      String?
+  receivedAt     DateTime @default(now())
+}
+
+// ---- Proyectos (Delivera, Renti...) ----
+// Todos cobran por la misma cuenta SPIDI de Flembee; el proyecto vive solo de nuestro lado.
+// apiKeyHash = sha256 de la key (la key en claro se muestra una sola vez).
+model Project {
+  id                Int            @id @default(autoincrement())
+  slug              String         @unique
+  code              String         @unique
+  name              String
+  apiKeyHash        String         @unique
+  apiKeyPrefix      String
+  allowedReturnUrls String[]
+  agreementId       String?
+  active            Boolean        @default(true)
+  payments          SpidiPayment[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+}
+
+model SpidiSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

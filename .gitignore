@@ -40,3 +40,5 @@ package-lock.json
 yarn.lock
 
 notes 
+# SPIDI (secretos del simulador)
+spidi.env
